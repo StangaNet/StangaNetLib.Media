@@ -12,7 +12,7 @@ Image optimization (multi-variant JPEG/WebP), magic-byte photo validation, and p
 - **Functional failures**: expected outcomes map to `Result` / `Result<T>`.
 - **Local-first**: `AddStangaNetLibMediaLocal` / Storage Local — Azure is optional, not required.
 - **Pluggable storage**: local, Azure Blob, null, or any `IBlobStorageService`.
-- **Modern .NET**: `net10.0` / `net11.0` with SixLabors.ImageSharp.
+- **Modern .NET**: `net10.0` / `net11.0` with SkiaSharp (MIT).
 
 ## Installation
 

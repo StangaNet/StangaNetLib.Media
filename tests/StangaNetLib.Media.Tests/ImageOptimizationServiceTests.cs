@@ -1,7 +1,5 @@
 using FluentAssertions;
 using Microsoft.Extensions.Options;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 using StangaNetLib.Media.Services;
 using StangaNetLib.Media.Settings;
 
@@ -22,7 +20,6 @@ public sealed class ImageOptimizationServiceTests
             ThumbnailQuality       = 75,
             EnableWebP             = true,
             WebPQuality            = 75,
-            EnableProgressiveJpeg  = true,
         });
     }
 
@@ -31,14 +28,9 @@ public sealed class ImageOptimizationServiceTests
     private static ImageOptimizationService BuildSut(ImageSettings settings)
         => new(Options.Create(settings));
 
-    /// <summary>Creates a valid JPEG in memory using ImageSharp (no external files needed).</summary>
+    /// <summary>Creates a valid JPEG in memory (no external files needed).</summary>
     private static byte[] CreateTestJpeg(int width = 1200, int height = 900)
-    {
-        using var image = new Image<Rgb24>(width, height);
-        using var ms    = new MemoryStream();
-        image.SaveAsJpeg(ms);
-        return ms.ToArray();
-    }
+        => TestImages.Jpeg(width, height);
 
     // ─── ProcessAsync ────────────────────────────────────────────────────────
 

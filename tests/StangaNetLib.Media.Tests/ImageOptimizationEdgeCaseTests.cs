@@ -1,8 +1,5 @@
 using FluentAssertions;
 using Microsoft.Extensions.Options;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Formats.Png;
 using StangaNetLib.Media.Services;
 using StangaNetLib.Media.Settings;
 
@@ -14,20 +11,10 @@ public sealed class ImageOptimizationEdgeCaseTests
         => new(Options.Create(settings ?? new ImageSettings()));
 
     private static byte[] CreateTestJpeg(int width = 600, int height = 400)
-    {
-        using var image = new Image<Rgb24>(width, height);
-        using var ms    = new MemoryStream();
-        image.SaveAsJpeg(ms);
-        return ms.ToArray();
-    }
+        => TestImages.Jpeg(width, height);
 
     private static byte[] CreateTestPng(int width = 600, int height = 400)
-    {
-        using var image = new Image<Rgba32>(width, height);
-        using var ms    = new MemoryStream();
-        image.Save(ms, new PngEncoder());
-        return ms.ToArray();
-    }
+        => TestImages.Png(width, height);
 
     // ── Variant data correctness ──────────────────────────────────────────
 

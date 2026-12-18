@@ -31,6 +31,8 @@ public sealed class ImageSettings
     public int WebPQuality { get; set; } = 75;
 
     /// <summary>Encode JPEG as progressive (default true).</summary>
+    /// <remarks>Ignored since 2.1.0: the SkiaSharp JPEG encoder writes baseline JPEG only.</remarks>
+    [Obsolete("Ignored since 2.1.0: the SkiaSharp JPEG encoder writes baseline JPEG only. Remove this setting.")]
     public bool EnableProgressiveJpeg { get; set; } = true;
 
     /// <summary>Allowed MIME types. Any type not in this list is rejected by <see cref="Validation.PhotoValidator"/>.</summary>

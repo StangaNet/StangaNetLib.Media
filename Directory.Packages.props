@@ -6,9 +6,8 @@
     <!-- StangaNetLib foundation -->
     <PackageVersion Include="StangaNetLib.Storage" Version="2.0.0" />
     <!-- Image processing -->
-    <!-- 3.1.12 is the last build without Six Labors commercial license MSBuild gate;
-         3.2.0+ / 4.x require sixlabors.lic. Security advisories patched only in 3.2+/4.1.2+. -->
-    <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.12" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <!-- Cloud storage -->
     <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
     <!-- Runtime dependencies — Microsoft.Extensions.* on the lowest TFM line (net10) for multi-targeting (net10/net11) -->

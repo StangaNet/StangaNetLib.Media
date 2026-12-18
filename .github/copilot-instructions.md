@@ -1,6 +1,6 @@
 # StangaNetLib.Media — Copilot instructions
 
-- Image optimization (ImageSharp), magic-byte validation, and photo storage (local / Azure Blob / StangaNetLib.Storage-backed).
+- Image optimization (SkiaSharp), magic-byte validation, and photo storage (local / Azure Blob / StangaNetLib.Storage-backed).
 - Prefer `Result` / `Result<T>` from `StangaNetLib.Core` for expected failures; reserve exceptions for invalid arguments / configuration.
 - Keep public APIs documented (`///`) and provider-agnostic at the call site via `IPhotoStorageService` / `IImageOptimizationService`.
 - DI entry point is `AddStangaNetLibMedia` in `StangaNetLib.Media.Extensions`.

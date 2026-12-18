@@ -1,8 +1,5 @@
 using Microsoft.Extensions.Options;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 using StangaNetLib.Core.Common;
 using StangaNetLib.Media.Abstractions;
 using StangaNetLib.Media.Models;
@@ -16,9 +13,23 @@ internal sealed class ImageOptimizationService(IOptions<ImageSettings> options)
 {
     private readonly ImageSettings _settings = options.Value;
 
+    // Only these container formats ever reach the decoder. Anything else (TIFF, BMP, ICO, HEIF, ...)
+    // is rejected up front, so decoder bugs in unused formats cannot be triggered by untrusted input.
+    private static readonly Dictionary<string, SKEncodedImageFormat> DecodableFormats =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["image/jpeg"] = SKEncodedImageFormat.Jpeg,
+            ["image/png"]  = SKEncodedImageFormat.Png,
+            ["image/webp"] = SKEncodedImageFormat.Webp,
+            ["image/gif"]  = SKEncodedImageFormat.Gif,
+        };
+
+    // Mipmapped linear sampling: high-quality downscaling without aliasing on large reduction factors.
+    private static readonly SKSamplingOptions DownscaleSampling = new(SKFilterMode.Linear, SKMipmapMode.Linear);
+
     // ─── IImageOptimizationService ───────────────────────────────────────────
 
-    public async Task<Result<ImageVariants>> ProcessAsync(
+    public Task<Result<ImageVariants>> ProcessAsync(
         byte[]            imageData,
         CancellationToken ct = default)
     {
@@ -32,32 +43,33 @@ internal sealed class ImageOptimizationService(IOptions<ImageSettings> options)
                 maxSizeBytes: _settings.MaxUploadSizeBytes,
                 allowedMimeTypes: _settings.AllowedMimeTypes);
             if (validation.IsFailure)
-                return Result<ImageVariants>.Failure(validation.Error);
+                return Task.FromResult(Result<ImageVariants>.Failure(validation.Error));
 
-            // Decode once; each variant clones the source to avoid re-decode overhead.
-            using var source = Image.Load(imageData);
+            // Decode once; every variant is derived from the same source bitmap.
+            using var source = Decode(imageData, contentType);
 
-            var thumbnail = await ResizeCloneAsync(source, _settings.ThumbnailSize, _settings.ThumbnailQuality,    ct);
-            var medium    = await ResizeCloneAsync(source, _settings.MediumSize,    _settings.CompressionQuality, ct);
-            var large     = await ResizeCloneAsync(source, _settings.LargeSize,     _settings.CompressionQuality, ct);
-            var original  = await EncodeJpegAsync(source, _settings.CompressionQuality, ct);
+            var thumbnail = FitAndEncodeJpeg(source, _settings.ThumbnailSize, _settings.ThumbnailQuality, ct);
+            var medium    = FitAndEncodeJpeg(source, _settings.MediumSize,    _settings.CompressionQuality, ct);
+            var large     = FitAndEncodeJpeg(source, _settings.LargeSize,     _settings.CompressionQuality, ct);
+            ct.ThrowIfCancellationRequested();
+            var original  = EncodeJpeg(source, _settings.CompressionQuality);
 
             ImageVariant? webp = null;
             if (_settings.EnableWebP)
-                webp = await WebPCloneAsync(source, _settings.WebPQuality, _settings.MediumSize, ct);
+                webp = FitAndEncodeWebP(source, _settings.MediumSize, _settings.WebPQuality, ct);
 
-            return Result<ImageVariants>.Success(new ImageVariants
+            return Task.FromResult(Result<ImageVariants>.Success(new ImageVariants
             {
                 Thumbnail = thumbnail,
                 Medium    = medium,
                 Large     = large,
                 Original  = original,
                 WebP      = webp,
-            });
+            }));
         }
         catch (Exception ex)
         {
-            return new Error("Media.ProcessingFailed", ex.Message);
+            return Task.FromResult<Result<ImageVariants>>(new Error("Media.ProcessingFailed", ex.Message));
         }
     }
 
@@ -66,157 +78,142 @@ internal sealed class ImageOptimizationService(IOptions<ImageSettings> options)
         int               maxDimension,
         int               quality,
         CancellationToken ct = default)
-        => WrapAsync(() => ResizeCoreAsync(imageData, maxDimension, quality, ct));
+        => Run(imageData, source => FitAndEncodeJpeg(source, maxDimension, quality, ct));
 
     public Task<Result<ImageVariant>> ConvertToWebPAsync(
         byte[]            imageData,
         int               quality,
         int               maxDimension = 0,
         CancellationToken ct = default)
-        => WrapAsync(() => ConvertToWebPCoreAsync(imageData, quality, maxDimension, ct));
+        => Run(imageData, source => FitAndEncodeWebP(source, maxDimension, quality, ct));
 
-    // ─── helpers for ProcessAsync (operate on already-loaded Image) ──────────
+    // ─── pipeline ────────────────────────────────────────────────────────────
 
-    private async Task<ImageVariant> ResizeCloneAsync(
-        Image             source,
-        int               maxDimension,
-        int               quality,
-        CancellationToken ct)
+    private Task<Result<ImageVariant>> Run(byte[] imageData, Func<SKBitmap, ImageVariant> produce)
     {
-        using var clone = source.Clone(ctx =>
+        try
         {
-            if (source.Width > maxDimension || source.Height > maxDimension)
-                ctx.Resize(new ResizeOptions
-                {
-                    Size    = new Size(maxDimension, maxDimension),
-                    Mode    = ResizeMode.Max,
-                    Sampler = KnownResamplers.Lanczos3,
-                });
-        });
-        return await EncodeJpegAsync(clone, quality, ct);
+            var contentType = DetectContentType(imageData);
+            if (!DecodableFormats.ContainsKey(contentType)
+                || !_settings.AllowedMimeTypes.Contains(contentType, StringComparer.OrdinalIgnoreCase))
+            {
+                return Task.FromResult<Result<ImageVariant>>(new Error(
+                    "Media.ProcessingFailed",
+                    $"Unsupported image format. Allowed: {string.Join(", ", _settings.AllowedMimeTypes)}."));
+            }
+
+            using var source = Decode(imageData, contentType);
+            return Task.FromResult(Result<ImageVariant>.Success(produce(source)));
+        }
+        catch (Exception ex)
+        {
+            return Task.FromResult<Result<ImageVariant>>(new Error("Media.ProcessingFailed", ex.Message));
+        }
     }
 
-    private async Task<ImageVariant> WebPCloneAsync(
-        Image             source,
-        int               quality,
-        int               maxDimension,
-        CancellationToken ct)
+    /// <summary>
+    /// Decodes <paramref name="data"/> after checking that the codec Skia picks matches the format
+    /// detected from the magic bytes (defense in depth against polyglot or mislabelled files).
+    /// </summary>
+    private static SKBitmap Decode(byte[] data, string contentType)
     {
-        using var clone = source.Clone(ctx =>
-        {
-            if (maxDimension > 0 && (source.Width > maxDimension || source.Height > maxDimension))
-                ctx.Resize(new ResizeOptions
-                {
-                    Size    = new Size(maxDimension, maxDimension),
-                    Mode    = ResizeMode.Max,
-                    Sampler = KnownResamplers.Lanczos3,
-                });
-        });
+        if (!DecodableFormats.TryGetValue(contentType, out var expected))
+            throw new InvalidOperationException($"Unsupported image format '{contentType}'.");
 
-        var encoder = new WebpEncoder
-        {
-            Quality = quality,
-            Method  = WebpEncodingMethod.Default,
-        };
+        using var skData = SKData.CreateCopy(data);
+        using var codec  = SKCodec.Create(skData)
+            ?? throw new InvalidOperationException("Image data could not be decoded.");
+        if (codec.EncodedFormat != expected)
+            throw new InvalidOperationException(
+                $"Image content ({codec.EncodedFormat}) does not match the detected format '{contentType}'.");
 
-        using var ms = new MemoryStream();
-        await clone.SaveAsync(ms, encoder, ct);
-        var bytes = ms.ToArray();
+        var info   = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        var bitmap = new SKBitmap(info);
+        var result = codec.GetPixels(info, bitmap.GetPixels());
+        if (result is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
+        {
+            bitmap.Dispose();
+            throw new InvalidOperationException($"Image data could not be decoded ({result}).");
+        }
+
+        return bitmap;
+    }
+
+    // ─── variants ────────────────────────────────────────────────────────────
+
+    private static ImageVariant FitAndEncodeJpeg(SKBitmap source, int maxDimension, int quality, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        using var resized = FitWithin(source, maxDimension);
+        return EncodeJpeg(resized ?? source, quality);
+    }
+
+    private static ImageVariant FitAndEncodeWebP(SKBitmap source, int maxDimension, int quality, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        using var resized = FitWithin(source, maxDimension);
+        var bitmap = resized ?? source;
+
+        using var pixmap = bitmap.PeekPixels();
+        using var data   = pixmap.Encode(new SKWebpEncoderOptions(SKWebpEncoderCompression.Lossy, ClampQuality(quality)))
+            ?? throw new InvalidOperationException("WebP encoding failed.");
+        var bytes = data.ToArray();
 
         return new ImageVariant(
             Data:        bytes,
             ContentType: "image/webp",
             Extension:   ".webp",
-            Width:       clone.Width,
-            Height:      clone.Height,
+            Width:       bitmap.Width,
+            Height:      bitmap.Height,
             SizeBytes:   bytes.Length);
     }
 
-    // ─── helpers for public single-variant methods (load from bytes) ─────────
-
-    private async Task<ImageVariant> ResizeCoreAsync(
-        byte[]            data,
-        int               maxDimension,
-        int               quality,
-        CancellationToken ct)
+    private static ImageVariant EncodeJpeg(SKBitmap bitmap, int quality)
     {
-        using var image = Image.Load(data);
-        if (image.Width > maxDimension || image.Height > maxDimension)
-            image.Mutate(ctx => ctx.Resize(new ResizeOptions
-            {
-                Size    = new Size(maxDimension, maxDimension),
-                Mode    = ResizeMode.Max,
-                Sampler = KnownResamplers.Lanczos3,
-            }));
-        return await EncodeJpegAsync(image, quality, ct);
-    }
-
-    private async Task<ImageVariant> ConvertToWebPCoreAsync(
-        byte[]            data,
-        int               quality,
-        int               maxDimension,
-        CancellationToken ct)
-    {
-        using var image = Image.Load(data);
-        if (maxDimension > 0 && (image.Width > maxDimension || image.Height > maxDimension))
-            image.Mutate(ctx => ctx.Resize(new ResizeOptions
-            {
-                Size    = new Size(maxDimension, maxDimension),
-                Mode    = ResizeMode.Max,
-                Sampler = KnownResamplers.Lanczos3,
-            }));
-
-        var encoder = new WebpEncoder
+        // JPEG has no alpha channel: flatten onto white so transparent areas do not turn black.
+        var info = new SKImageInfo(bitmap.Width, bitmap.Height, SKColorType.Rgba8888, SKAlphaType.Opaque);
+        using var opaque = new SKBitmap(info);
+        using (var canvas = new SKCanvas(opaque))
         {
-            Quality = quality,
-            Method  = WebpEncodingMethod.Default,
-        };
+            canvas.Clear(SKColors.White);
+            canvas.DrawBitmap(bitmap, 0, 0, SKSamplingOptions.Default, null);
+        }
 
-        using var ms = new MemoryStream();
-        await image.SaveAsync(ms, encoder, ct);
-        var bytes = ms.ToArray();
-
-        return new ImageVariant(
-            Data:        bytes,
-            ContentType: "image/webp",
-            Extension:   ".webp",
-            Width:       image.Width,
-            Height:      image.Height,
-            SizeBytes:   bytes.Length);
-    }
-
-    // ─── shared ──────────────────────────────────────────────────────────────
-
-    private async Task<ImageVariant> EncodeJpegAsync(
-        Image             image,
-        int               quality,
-        CancellationToken ct)
-    {
-        var encoder = new JpegEncoder
-        {
-            Quality     = quality,
-            // Progressive JPEG: Interleaved = false → progressive, true → baseline
-            Interleaved = !_settings.EnableProgressiveJpeg,
-        };
-
-        using var ms = new MemoryStream();
-        await image.SaveAsJpegAsync(ms, encoder, ct);
-        var bytes = ms.ToArray();
+        using var pixmap = opaque.PeekPixels();
+        using var data   = pixmap.Encode(new SKJpegEncoderOptions(
+                               ClampQuality(quality),
+                               SKJpegEncoderDownsample.Downsample420,
+                               SKJpegEncoderAlphaOption.Ignore))
+            ?? throw new InvalidOperationException("JPEG encoding failed.");
+        var bytes = data.ToArray();
 
         return new ImageVariant(
             Data:        bytes,
             ContentType: "image/jpeg",
             Extension:   ".jpg",
-            Width:       image.Width,
-            Height:      image.Height,
+            Width:       bitmap.Width,
+            Height:      bitmap.Height,
             SizeBytes:   bytes.Length);
     }
 
-    private static async Task<Result<ImageVariant>> WrapAsync(Func<Task<ImageVariant>> action)
+    /// <summary>
+    /// Returns a copy scaled so the longest side fits within <paramref name="maxDimension"/>,
+    /// or <see langword="null"/> when no resize is needed (never upscales).
+    /// </summary>
+    private static SKBitmap? FitWithin(SKBitmap source, int maxDimension)
     {
-        try   { return Result<ImageVariant>.Success(await action()); }
-        catch (Exception ex) { return new Error("Media.ProcessingFailed", ex.Message); }
+        if (maxDimension <= 0 || (source.Width <= maxDimension && source.Height <= maxDimension))
+            return null;
+
+        var scale  = Math.Min((double)maxDimension / source.Width, (double)maxDimension / source.Height);
+        var width  = Math.Clamp((int)Math.Round(source.Width * scale), 1, maxDimension);
+        var height = Math.Clamp((int)Math.Round(source.Height * scale), 1, maxDimension);
+
+        return source.Resize(new SKImageInfo(width, height, source.ColorType, source.AlphaType), DownscaleSampling)
+            ?? throw new InvalidOperationException("Image resize failed.");
     }
+
+    private static int ClampQuality(int quality) => Math.Clamp(quality, 0, 100);
 
     private static string DetectContentType(byte[] data)
     {
