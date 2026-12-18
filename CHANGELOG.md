@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [1.1.1] - 2026-12-18
+
+### Changed
+- Update dependencies: `Azure.Storage.Blobs` 12.22.2 → 12.27.0, `StangaNetLib.Storage` 1.0.1 → 1.1.1.
+- Update test dependencies and align repository tooling (EditorConfig, .gitattributes, .gitignore, Directory.Build.props).
+
 ## [1.1.0] - 2026-10-23
 
 ### Added
@@ -40,7 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SixLabors.ImageSharp 3.1.12 (last version without commercial license MSBuild gate).
 - CI via shared StangaNet reusable workflow (push / PR / manual; publish outside PRs).
 
-[Unreleased]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/StangaNet/StangaNetLib.Media/releases/tag/v1.0.0
