@@ -10,7 +10,7 @@
          3.2.0+ / 4.x require sixlabors.lic. Security advisories patched only in 3.2+/4.1.2+. -->
     <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.12" />
     <!-- Cloud storage -->
-    <PackageVersion Include="Azure.Storage.Blobs" Version="12.27.0" />
+    <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
     <!-- Runtime dependencies — Microsoft.Extensions.* on the lowest TFM line (net10) for multi-targeting (net10/net11) -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
