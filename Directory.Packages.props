@@ -4,13 +4,13 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- StangaNetLib foundation -->
-    <PackageVersion Include="StangaNetLib.Storage" Version="1.0.1" />
+    <PackageVersion Include="StangaNetLib.Storage" Version="1.1.0" />
     <!-- Image processing -->
     <!-- 3.1.12 is the last build without Six Labors commercial license MSBuild gate;
          3.2.0+ / 4.x require sixlabors.lic. Security advisories patched only in 3.2+/4.1.2+. -->
     <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.12" />
     <!-- Cloud storage -->
-    <PackageVersion Include="Azure.Storage.Blobs" Version="12.22.2" />
+    <PackageVersion Include="Azure.Storage.Blobs" Version="12.27.0" />
     <!-- Runtime dependencies — align with lowest TFM (net8) for multi-targeting (net8/net9/net10) -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
     <PackageVersion Include="Microsoft.Extensions.Options" Version="8.0.2" />
@@ -19,11 +19,11 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Test infrastructure -->
-    <PackageVersion Include="FluentAssertions" Version="8.11.0" />
+    <PackageVersion Include="FluentAssertions" Version="8.12.0" />
     <PackageVersion Include="Microsoft.Extensions.Configuration" Version="8.0.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.0" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.0" />
-    <PackageVersion Include="xunit.v3" Version="4.0.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>
