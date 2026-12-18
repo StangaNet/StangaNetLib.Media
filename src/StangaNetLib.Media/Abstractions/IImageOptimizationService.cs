@@ -28,7 +28,10 @@ public interface IImageOptimizationService
     /// <paramref name="maxDimension"/> pixels, preserving aspect ratio.
     /// Never upscales an image smaller than <paramref name="maxDimension"/>.
     /// </summary>
-    /// <param name="imageData">Raw bytes of the source image.</param>
+    /// <param name="imageData">
+    /// Raw bytes of the source image. Only formats listed in <c>ImageSettings.AllowedMimeTypes</c>
+    /// (detected from magic bytes) are decoded; anything else fails with <c>Media.ProcessingFailed</c>.
+    /// </param>
     /// <param name="maxDimension">Maximum pixels on the longest side.</param>
     /// <param name="quality">JPEG quality 0–100.</param>
     /// <param name="ct">Cancellation token.</param>
@@ -47,7 +50,10 @@ public interface IImageOptimizationService
     /// If <paramref name="maxDimension"/> is greater than zero the image is also resized
     /// so its longest side fits within that limit.
     /// </summary>
-    /// <param name="imageData">Raw bytes of the source image.</param>
+    /// <param name="imageData">
+    /// Raw bytes of the source image. Only formats listed in <c>ImageSettings.AllowedMimeTypes</c>
+    /// (detected from magic bytes) are decoded; anything else fails with <c>Media.ProcessingFailed</c>.
+    /// </param>
     /// <param name="quality">WebP lossy quality 0–100.</param>
     /// <param name="maxDimension">
     /// Optional maximum pixels on the longest side. Pass <c>0</c> (default) to skip resizing.
