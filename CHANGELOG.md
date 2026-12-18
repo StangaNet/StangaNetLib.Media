@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [2.1.0] - 2026-12-18
+
+### Security
+- `ResizeAsync` and `ConvertToWebPAsync` decode only formats listed in `ImageSettings.AllowedMimeTypes` (detected from magic bytes, then checked against the codec). Previously any decodable format — including TIFF — reached the decoder. Rejected input fails with `Media.ProcessingFailed`.
+- Remove `SixLabors.ImageSharp` 3.1.12 and its high-severity TIFF decoder advisory (GHSA-v76p-62qx-wwq2).
+
+### Changed
+- Image processing uses SkiaSharp 4.159.0 (MIT) instead of ImageSharp; Linux native assets (`SkiaSharp.NativeAssets.Linux.NoDependencies`) ship with the package. Public API unchanged; encoded bytes differ slightly (mipmapped linear downscaling instead of Lanczos3).
+- JPEG variants of images with transparency are flattened onto white instead of black.
+
+### Deprecated
+- `ImageSettings.EnableProgressiveJpeg` is ignored and marked `[Obsolete]`: the SkiaSharp JPEG encoder writes baseline JPEG only.
+
 ## [2.0.0] - 2026-12-18
 
 ### Removed
@@ -56,7 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SixLabors.ImageSharp 3.1.12 (last version without commercial license MSBuild gate).
 - CI via shared StangaNet reusable workflow (push / PR / manual; publish outside PRs).
 
-[Unreleased]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.1.1...v2.0.0
 [1.1.1]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.0.2...v1.1.0
