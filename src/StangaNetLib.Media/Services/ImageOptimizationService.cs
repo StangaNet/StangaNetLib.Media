@@ -87,6 +87,11 @@ internal sealed class ImageOptimizationService(IOptions<ImageSettings> options)
         CancellationToken ct = default)
         => Run(imageData, source => FitAndEncodeWebP(source, maxDimension, quality, ct));
 
+    public Task<Result<ImageVariant>> CreateThumbnailAsync(
+        byte[]            imageData,
+        CancellationToken ct = default)
+        => Run(imageData, source => FitAndEncodeWebP(source, _settings.ThumbnailSize, _settings.WebPQuality, ct));
+
     // ─── pipeline ────────────────────────────────────────────────────────────
 
     private Task<Result<ImageVariant>> Run(byte[] imageData, Func<SKBitmap, ImageVariant> produce)
@@ -136,7 +141,67 @@ internal sealed class ImageOptimizationService(IOptions<ImageSettings> options)
             throw new InvalidOperationException($"Image data could not be decoded ({result}).");
         }
 
-        return bitmap;
+        var oriented = ApplyOrientation(bitmap, codec.EncodedOrigin);
+        if (!ReferenceEquals(oriented, bitmap))
+            bitmap.Dispose();
+        return oriented;
+    }
+
+    /// <summary>
+    /// Applies the EXIF orientation so the pixels are upright (phone photos are usually stored sideways with an
+    /// orientation tag). Returns <paramref name="bitmap"/> itself when no transform is needed. The encoders do not
+    /// write EXIF, so the output never carries an orientation tag that would rotate it a second time.
+    /// </summary>
+    private static SKBitmap ApplyOrientation(SKBitmap bitmap, SKEncodedOrigin origin)
+    {
+        if (origin is SKEncodedOrigin.TopLeft)
+            return bitmap;
+
+        int w = bitmap.Width, h = bitmap.Height;
+        var swap = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
+            or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        var info = new SKImageInfo(swap ? h : w, swap ? w : h, bitmap.ColorType, bitmap.AlphaType);
+        var oriented = new SKBitmap(info);
+        using (var canvas = new SKCanvas(oriented))
+        {
+            canvas.Clear(SKColors.Transparent);
+            switch (origin)
+            {
+                case SKEncodedOrigin.TopRight:      // mirrored horizontally
+                    canvas.Translate(w, 0);
+                    canvas.Scale(-1, 1);
+                    break;
+                case SKEncodedOrigin.BottomRight:   // rotated 180°
+                    canvas.Translate(w, h);
+                    canvas.RotateDegrees(180);
+                    break;
+                case SKEncodedOrigin.BottomLeft:    // mirrored vertically
+                    canvas.Translate(0, h);
+                    canvas.Scale(1, -1);
+                    break;
+                case SKEncodedOrigin.LeftTop:       // transposed
+                    canvas.RotateDegrees(90);
+                    canvas.Scale(1, -1);
+                    break;
+                case SKEncodedOrigin.RightTop:      // needs 90° clockwise
+                    canvas.Translate(h, 0);
+                    canvas.RotateDegrees(90);
+                    break;
+                case SKEncodedOrigin.RightBottom:   // transversed
+                    canvas.Translate(h, w);
+                    canvas.RotateDegrees(90);
+                    canvas.Scale(-1, 1);
+                    break;
+                case SKEncodedOrigin.LeftBottom:    // needs 90° counter-clockwise
+                    canvas.Translate(0, w);
+                    canvas.RotateDegrees(270);
+                    break;
+            }
+
+            canvas.DrawBitmap(bitmap, 0, 0, SKSamplingOptions.Default, null);
+        }
+
+        return oriented;
     }
 
     // ─── variants ────────────────────────────────────────────────────────────
