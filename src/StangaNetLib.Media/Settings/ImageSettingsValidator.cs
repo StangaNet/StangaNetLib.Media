@@ -31,5 +31,8 @@ internal sealed class ImageSettingsValidator : SettingsValidatorBase<ImageSettin
 
         if (options.MaxUploadSizeBytes <= 0)
             errors.Add($"{nameof(ImageSettings.MaxUploadSizeBytes)} must be greater than zero.");
+
+        if (options.MaxSourcePixels < 0)
+            errors.Add($"{nameof(ImageSettings.MaxSourcePixels)} must be zero (no limit) or greater.");
     }
 }

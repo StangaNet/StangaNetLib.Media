@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using StangaNetLib.Media.Abstractions;
 using StangaNetLib.Media.Services;
@@ -54,6 +55,28 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IPhotoStorageService, LocalPhotoStorageService>();
         }
 
+        return services;
+    }
+
+    /// <summary>
+    /// Registers only <see cref="IImageOptimizationService"/> (singleton), without photo storage, for applications
+    /// that store files themselves and need resizing, WebP conversion or thumbnails. Settings are validated at startup.
+    /// </summary>
+    /// <param name="services">The service collection to register into.</param>
+    /// <param name="configure">Optional settings override, applied after any <c>ImageSettings</c> binding.</param>
+    /// <returns>The same <see cref="IServiceCollection"/> for chaining.</returns>
+    public static IServiceCollection AddStangaNetLibMediaImageOptimization(
+        this IServiceCollection services,
+        Action<ImageSettings>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        var options = services.AddOptions<ImageSettings>();
+        if (configure is not null)
+            options.Configure(configure);
+        options.ValidateOnStart();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<ImageSettings>, ImageSettingsValidator>());
+        services.TryAddSingleton<IImageOptimizationService, ImageOptimizationService>();
         return services;
     }
 

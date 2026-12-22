@@ -104,6 +104,20 @@ public class PhotoService(
 }
 ```
 
+## Image processing only
+
+Applications that store files themselves can register just the image service, without `IPhotoStorageService` or storage settings:
+
+```csharp
+services.AddStangaNetLibMediaImageOptimization(o =>
+{
+    o.AllowedMimeTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    o.MaxSourcePixels = 40_000_000;
+});
+```
+
+Settings are validated at startup; calling it more than once registers one service.
+
 ## Decompression bombs
 
 A small, highly compressed file can declare huge dimensions and force a multi-gigabyte pixel buffer. Every method reads the width and height from the image header first and rejects the image with `Media.ProcessingFailed` when `width × height` exceeds `ImageSettings.MaxSourcePixels` (default 100,000,000; `0` disables the check). Nothing is decoded before the check.
