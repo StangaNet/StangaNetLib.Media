@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [2.2.0] - 2026-12-22
+
+### Added
+- `IImageOptimizationService.CreateThumbnailAsync`: one WebP thumbnail fitted within `ImageSettings.ThumbnailSize` at `ImageSettings.WebPQuality`. Default interface method: custom implementations keep compiling and throw `NotSupportedException` until they implement it.
+
+### Fixed
+- EXIF orientation is now applied in every method, so photos stored sideways by phone cameras are no longer output rotated or mirrored.
+
 ## [2.1.0] - 2026-12-18
 
 ### Security
@@ -69,7 +77,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SixLabors.ImageSharp 3.1.12 (last version without commercial license MSBuild gate).
 - CI via shared StangaNet reusable workflow (push / PR / manual; publish outside PRs).
 
-[Unreleased]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.1.1...v2.0.0
 [1.1.1]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.1.0...v1.1.1

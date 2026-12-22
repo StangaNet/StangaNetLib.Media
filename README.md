@@ -1,7 +1,7 @@
 # StangaNetLib.Media
 
 [![.NET CI](https://github.com/StangaNet/StangaNetLib.Media/actions/workflows/main.yml/badge.svg)](https://github.com/StangaNet/StangaNetLib.Media/actions/workflows/main.yml)
-![NuGet](https://img.shields.io/badge/nuget-2.1.0-blue)
+![NuGet](https://img.shields.io/badge/nuget-2.2.0-blue)
 ![.NET](https://img.shields.io/badge/.NET-10.0%20%7C%2011.0-512BD4)
 
 Image optimization (multi-variant JPEG/WebP), magic-byte photo validation, and photo storage abstractions (local, Azure Blob, or [`StangaNetLib.Storage`](https://github.com/StangaNet/StangaNetLib.Storage)-backed). Operations return `Result` / `Result<T>` from [`StangaNetLib.Core`](https://github.com/StangaNet/StangaNetLib.Core).
@@ -29,7 +29,7 @@ The package is hosted on **GitHub Packages** (pulls Storage / Core from the same
 
 ```xml
 <!-- .csproj -->
-<PackageReference Include="StangaNetLib.Media" Version="2.1.0" />
+<PackageReference Include="StangaNetLib.Media" Version="2.2.0" />
 ```
 
 ## Supported frameworks

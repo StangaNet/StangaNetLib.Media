@@ -3,7 +3,7 @@
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <AssemblyName>StangaNetLib.Media</AssemblyName>
     <RootNamespace>StangaNetLib.Media</RootNamespace>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <Description>Image optimization (multi-variant JPEG/WebP), magic-byte validation, and cloud/local photo storage abstraction. Depends on StangaNetLib.Storage and StangaNetLib.Core.</Description>
     <PackageTags>imaging;media;optimization;azure-blob;photo;skiasharp;stanganet</PackageTags>
   </PropertyGroup>
