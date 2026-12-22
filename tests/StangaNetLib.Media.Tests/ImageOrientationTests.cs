@@ -173,3 +173,44 @@ public sealed class ImageOrientationTests
             => throw new NotImplementedException();
     }
 }
+
+/// <summary>2.3.0: decompression-bomb guard on declared dimensions.</summary>
+public sealed class MaxSourcePixelsTests
+{
+    [Fact]
+    public async Task ImageAboveMaxSourcePixels_IsRejectedBeforeDecoding_InEveryMethod()
+    {
+        var sut = new ImageOptimizationService(Options.Create(new ImageSettings { MaxSourcePixels = 1_000 }));
+        var image = TestImages.Jpeg(100, 100); // 10,000 pixels
+        var ct = TestContext.Current.CancellationToken;
+
+        var results = new[]
+        {
+            (await sut.ResizeAsync(image, 50, 80, ct)).Error,
+            (await sut.ConvertToWebPAsync(image, 80, 50, ct)).Error,
+            (await sut.CreateThumbnailAsync(image, ct)).Error,
+            (await sut.ProcessAsync(image, ct)).Error,
+        };
+
+        results.Should().OnlyContain(e => e != null && e.Code == "Media.ProcessingFailed" && e.Description.Contains("pixel limit"));
+    }
+
+    [Fact]
+    public async Task ImageWithinLimit_OrLimitDisabled_IsProcessed()
+    {
+        var image = TestImages.Jpeg(100, 100);
+        var ct = TestContext.Current.CancellationToken;
+
+        var atLimit = await new ImageOptimizationService(Options.Create(new ImageSettings { MaxSourcePixels = 10_000 }))
+            .ResizeAsync(image, 50, 80, ct);
+        var disabled = await new ImageOptimizationService(Options.Create(new ImageSettings { MaxSourcePixels = 0 }))
+            .ResizeAsync(image, 50, 80, ct);
+
+        atLimit.IsSuccess.Should().BeTrue();
+        disabled.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Default_Is100Megapixels()
+        => new ImageSettings().MaxSourcePixels.Should().Be(100_000_000);
+}

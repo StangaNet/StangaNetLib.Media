@@ -46,7 +46,7 @@ internal sealed class ImageOptimizationService(IOptions<ImageSettings> options)
                 return Task.FromResult(Result<ImageVariants>.Failure(validation.Error));
 
             // Decode once; every variant is derived from the same source bitmap.
-            using var source = Decode(imageData, contentType);
+            using var source = Decode(imageData, contentType, _settings.MaxSourcePixels);
 
             var thumbnail = FitAndEncodeJpeg(source, _settings.ThumbnailSize, _settings.ThumbnailQuality, ct);
             var medium    = FitAndEncodeJpeg(source, _settings.MediumSize,    _settings.CompressionQuality, ct);
@@ -107,7 +107,7 @@ internal sealed class ImageOptimizationService(IOptions<ImageSettings> options)
                     $"Unsupported image format. Allowed: {string.Join(", ", _settings.AllowedMimeTypes)}."));
             }
 
-            using var source = Decode(imageData, contentType);
+            using var source = Decode(imageData, contentType, _settings.MaxSourcePixels);
             return Task.FromResult(Result<ImageVariant>.Success(produce(source)));
         }
         catch (Exception ex)
@@ -118,9 +118,10 @@ internal sealed class ImageOptimizationService(IOptions<ImageSettings> options)
 
     /// <summary>
     /// Decodes <paramref name="data"/> after checking that the codec Skia picks matches the format
-    /// detected from the magic bytes (defense in depth against polyglot or mislabelled files).
+    /// detected from the magic bytes (defense in depth against polyglot or mislabelled files), and that the
+    /// declared dimensions stay within <paramref name="maxPixels"/> (decompression bombs).
     /// </summary>
-    private static SKBitmap Decode(byte[] data, string contentType)
+    private static SKBitmap Decode(byte[] data, string contentType, long maxPixels)
     {
         if (!DecodableFormats.TryGetValue(contentType, out var expected))
             throw new InvalidOperationException($"Unsupported image format '{contentType}'.");
@@ -131,6 +132,13 @@ internal sealed class ImageOptimizationService(IOptions<ImageSettings> options)
         if (codec.EncodedFormat != expected)
             throw new InvalidOperationException(
                 $"Image content ({codec.EncodedFormat}) does not match the detected format '{contentType}'.");
+
+        // Header dimensions, read before any pixel buffer is allocated.
+        if (codec.Info.Width <= 0 || codec.Info.Height <= 0)
+            throw new InvalidOperationException("Image has invalid dimensions.");
+        if (maxPixels > 0 && (long)codec.Info.Width * codec.Info.Height > maxPixels)
+            throw new InvalidOperationException(
+                $"Image is {codec.Info.Width}x{codec.Info.Height}, above the {maxPixels:N0}-pixel limit.");
 
         var info   = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
         var bitmap = new SKBitmap(info);

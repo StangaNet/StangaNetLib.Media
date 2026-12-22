@@ -104,6 +104,10 @@ public class PhotoService(
 }
 ```
 
+## Decompression bombs
+
+A small, highly compressed file can declare huge dimensions and force a multi-gigabyte pixel buffer. Every method reads the width and height from the image header first and rejects the image with `Media.ProcessingFailed` when `width × height` exceeds `ImageSettings.MaxSourcePixels` (default 100,000,000; `0` disables the check). Nothing is decoded before the check.
+
 ## Orientation and thumbnails
 
 Phone cameras usually store photos sideways and add an EXIF orientation tag. Since 2.2.0 every method (`ProcessAsync`, `ResizeAsync`, `ConvertToWebPAsync`, `CreateThumbnailAsync`) applies that tag before resizing, so the output pixels are upright. The encoders write no EXIF, so the result is never rotated a second time by a viewer.

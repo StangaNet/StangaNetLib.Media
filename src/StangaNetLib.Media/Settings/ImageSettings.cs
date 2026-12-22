@@ -24,6 +24,13 @@ public sealed class ImageSettings
     /// <summary>Maximum allowed upload size in bytes (default 5 MB).</summary>
     public long MaxUploadSizeBytes { get; set; } = 5 * 1024 * 1024;
 
+    /// <summary>
+    /// Decompression-bomb guard: images whose header declares more than this many pixels (width × height) are
+    /// rejected before decoding, so a small file cannot force a huge allocation. Default 100,000,000 (100 MP,
+    /// about 400 MB of RGBA); <c>0</c> disables the check.
+    /// </summary>
+    public long MaxSourcePixels { get; set; } = 100_000_000;
+
     /// <summary>Generate a WebP variant alongside the JPEG variants (default true).</summary>
     public bool EnableWebP { get; set; } = true;
 
