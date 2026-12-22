@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [2.3.0] - 2026-12-22
+
+### Added
+- `ImageSettings.MaxSourcePixels` (default 100,000,000; `0` disables): images whose header declares more pixels are rejected with `Media.ProcessingFailed` before decoding, in every method.
+
+### Security
+- Decompression-bomb guard: a small file can no longer force a huge pixel allocation.
+
 ## [2.2.0] - 2026-12-22
 
 ### Added
@@ -77,7 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SixLabors.ImageSharp 3.1.12 (last version without commercial license MSBuild gate).
 - CI via shared StangaNet reusable workflow (push / PR / manual; publish outside PRs).
 
-[Unreleased]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/StangaNet/StangaNetLib.Media/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/StangaNet/StangaNetLib.Media/compare/v1.1.1...v2.0.0
