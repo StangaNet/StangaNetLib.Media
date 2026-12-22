@@ -68,4 +68,25 @@ public interface IImageOptimizationService
         int               quality,
         int               maxDimension = 0,
         CancellationToken ct = default);
+
+    /// <summary>
+    /// Creates a single WebP thumbnail: longest side fitted within <c>ImageSettings.ThumbnailSize</c>
+    /// (never upscaled), quality <c>ImageSettings.WebPQuality</c>, EXIF orientation applied.
+    /// Use it when only a preview is needed, instead of <see cref="ProcessAsync"/> and its four JPEG variants.
+    /// </summary>
+    /// <param name="imageData">
+    /// Raw bytes of the source image. Only formats listed in <c>ImageSettings.AllowedMimeTypes</c>
+    /// (detected from magic bytes) are decoded; anything else fails with <c>Media.ProcessingFailed</c>.
+    /// </param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A WebP <see cref="ImageVariant"/>, or an <c>Error</c> with code <c>Media.ProcessingFailed</c>.</returns>
+    /// <remarks>
+    /// Added in 2.2.0 as a default interface method so existing implementations keep compiling; the default throws
+    /// <see cref="NotSupportedException"/>. The built-in service implements it.
+    /// </remarks>
+    Task<Result<ImageVariant>> CreateThumbnailAsync(
+        byte[]            imageData,
+        CancellationToken ct = default)
+        => throw new NotSupportedException(
+            $"{GetType().Name} does not implement CreateThumbnailAsync.");
 }

@@ -104,6 +104,20 @@ public class PhotoService(
 }
 ```
 
+## Orientation and thumbnails
+
+Phone cameras usually store photos sideways and add an EXIF orientation tag. Since 2.2.0 every method (`ProcessAsync`, `ResizeAsync`, `ConvertToWebPAsync`, `CreateThumbnailAsync`) applies that tag before resizing, so the output pixels are upright. The encoders write no EXIF, so the result is never rotated a second time by a viewer.
+
+When only a preview is needed, `CreateThumbnailAsync` returns one WebP image fitted within `ImageSettings.ThumbnailSize` at `ImageSettings.WebPQuality`, without producing the four JPEG variants of `ProcessAsync`:
+
+```csharp
+var thumbnail = await images.CreateThumbnailAsync(bytes, ct);
+if (thumbnail.IsSuccess)
+    await storage.SaveAsync($"thumbs/{id}.webp", thumbnail.Value.Data, ct);
+```
+
+`CreateThumbnailAsync` is a default interface method: custom `IImageOptimizationService` implementations keep compiling and throw `NotSupportedException` until they implement it.
+
 ## CI/CD
 
 On push/PR to `main` and `workflow_dispatch`, the shared StangaNet workflow:
